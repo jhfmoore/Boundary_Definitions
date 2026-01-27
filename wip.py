@@ -17,29 +17,21 @@ if planet == "Venus":
 
 format_tstep_ = lambda tstep: f"t{tstep:05d}"
 
-for tstep in tsteps:
-    tstep_ = format_tstep_(tstep)
-    x, y, z, nx0, ny0, nz0, N, T, Vx, Vy, Vz, V, Ex, Ey, Ez, E, Bx, By, Bz, B = load_data_3D('../scratch/26_01_26_venus_0nT/ncfiles/' + str(tstep_) + '/', tstep)
-    grid_points = (x, y, z)
-    boundary_points.append(polar_cap(Bx, By, Bz, r_p, step_size, grid_points, fineness))
-    print(boundary_points)
-
-boundary_points=np.average(np.array(boundary_points))
-print()
-print(boundary_points)
-
+boundary_points = []
 
 def polar_cap(Bx, By, Bz, r_p, step_size, grid_points, fineness):
     # Analytical expression for polar cap angle (Egan et. al. 2019)
     #cap_angle = np.arcsin(sqrt(r_p/r_s))
 
-    box_dims = (len(x), len(y), len(z))
+    box_dims = np.array([len(x), len(y), len(z)])
 
-    centre = int(box_dims/2)
+    centre = np.rint(box_dims/2)
 
     x_range = np.arange(centre[0] - r_p / step_size - 1, centre[0] + r_p / step_size + 1, fineness)
     y_range = np.arange(centre[1] - r_p / step_size - 1, centre[1] + r_p / step_size + 1, fineness)
-    z_range = np.arange(centre[2] + r_p / step_size + 1, centre[2], -fineness)
+    z_range = np.arange(centre[2], centre[2] + r_p / step_size + 1, fineness)
+
+    ranges = [x_range, y_range, z_range]
 
     boundary_points = []
 
@@ -47,7 +39,7 @@ def polar_cap(Bx, By, Bz, r_p, step_size, grid_points, fineness):
     By = intpr(grid_points, By, method='cubic')
     Bz = intpr(grid_points, Bz, method='cubic')
 
-    B_pack = (Bx, By, Bz)
+    B_pack = np.array([Bx, By, Bz])
 
     for k in z_range:
         closed = False
@@ -61,7 +53,8 @@ def polar_cap(Bx, By, Bz, r_p, step_size, grid_points, fineness):
                     norm = np.linalg.norm(B_field)
 
                     for n in range(3):
-                        if abs(r[n])*2 >= box_dims[n]:
+                        #if abs(r[n])*2 >= box_dims[n]:
+                        if r[n] < ranges[n][0] or r[n] > ranges[n][-1]:
                             edge = True
                             break
 
@@ -80,9 +73,9 @@ def B_field_calc(B_pack, r):
     x = r[0]
     y = r[1]
     z = r[2]
-    B = np.array([B_pack[0][x, y, z],
-                 B_pack[1][x, y, z],
-                 B_pack[2][x, y, z]])
+    B = np.array([B_pack[0](r),
+                 B_pack[1](r),
+                 B_pack[2](r)])
 
     norm = np.linalg.norm(B)
 
@@ -90,6 +83,9 @@ def B_field_calc(B_pack, r):
         return np.zeros(3)
 
     return B / norm
+
+
+
 
 def cusps(fineness):
     for long in np.arange(-np.pi/4, np.pi/4, fineness):
@@ -108,4 +104,14 @@ def nightside():
 
 
 
+for tstep in tsteps:
+    tstep_ = format_tstep_(tstep)
+    x, y, z, nx0, ny0, nz0, N, T, Vx, Vy, Vz, V, Ex, Ey, Ez, E, Bx, By, Bz, B = load_data_3D('../scratch/26_01_26_venus_0nT/ncfiles/', tstep)
+    grid_points = (x, y, z)
+    boundary_points.append(polar_cap(Bx, By, Bz, r_p, step_size, grid_points, fineness))
+    print(boundary_points)
+
+boundary_points=np.average(np.array(boundary_points))
+print()
+print(boundary_points)
 
