@@ -23,6 +23,15 @@ def polar_cap(Bx, By, Bz, r_p, step_size, grid_points, fineness):
     # Analytical expression for polar cap angle (Egan et. al. 2019)
     #cap_angle = np.arcsin(sqrt(r_p/r_s))
 
+    xmin, xmax = x.min(), x.max()
+    ymin, ymax = y.min(), y.max()
+    zmin, zmax = z.min(), z.max()
+
+    x_range = np.arange(-r_p, r_p, step_size)
+    y_range = np.arange(-r_p, r_p, step_size)
+    z_range = np.arange(zmax, zmin, -step_size)
+
+    '''
     box_dims = np.array([len(x), len(y), len(z)])
 
     centre = np.rint(box_dims/2)
@@ -30,7 +39,7 @@ def polar_cap(Bx, By, Bz, r_p, step_size, grid_points, fineness):
     x_range = np.arange(centre[0] - r_p / step_size - 1, centre[0] + r_p / step_size + 1, fineness)
     y_range = np.arange(centre[1] - r_p / step_size - 1, centre[1] + r_p / step_size + 1, fineness)
     z_range = np.arange(centre[2], centre[2] + r_p / step_size + 1, fineness)
-
+    '''
     ranges = [x_range, y_range, z_range]
 
     boundary_points = []
@@ -46,15 +55,20 @@ def polar_cap(Bx, By, Bz, r_p, step_size, grid_points, fineness):
         for j in y_range:
             for i in x_range:
                 edge = False
-                r = np.array([i,j,k])
-                
+                #r = np.array([i,j,k])
+                r = np.array([i, j, k], dtype=float)
+
                 while B_field_calc(B_pack, r).any() and not edge:
+
                     B_field = B_field_calc(B_pack, r)
                     norm = np.linalg.norm(B_field)
 
-                    for n in range(3):
+                    #for n in range(3):
                         #if abs(r[n])*2 >= box_dims[n]:
-                        if r[n] < ranges[n][0] or r[n] > ranges[n][-1]:
+                     #   if r[n] < ranges[n][0] or r[n] > ranges[n][-1]:
+                    if not (xmin <= r[0] <= xmax and
+                            ymin <= r[1] <= ymax and
+                            zmin <= r[2] <= zmax):
                             edge = True
                             break
 
